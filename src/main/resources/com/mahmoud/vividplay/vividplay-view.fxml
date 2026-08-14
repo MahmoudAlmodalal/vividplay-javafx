@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.media.MediaView?>
+
+<BorderPane fx:id="root" focusTraversable="true" onDragDropped="#handleDragDropped" onDragOver="#handleDragOver" onKeyPressed="#handleKeyPressed" prefHeight="720.0" prefWidth="1080.0" stylesheets="@styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mahmoud.vividplay.VividPlayController">
+    <top>
+        <VBox styleClass="header">
+            <MenuBar styleClass="menu-bar">
+                <menus>
+                    <Menu mnemonicParsing="false" text="File">
+                        <items>
+                            <MenuItem mnemonicParsing="false" onAction="#handleOpenFile" text="Open media…" />
+                        </items>
+                    </Menu>
+                    <Menu mnemonicParsing="false" text="Help">
+                        <items>
+                            <MenuItem mnemonicParsing="false" onAction="#handleAbout" text="About VividPlay" />
+                        </items>
+                    </Menu>
+                </menus>
+            </MenuBar>
+            <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="brand-bar">
+                <Label styleClass="brand-mark" text="V" />
+                <VBox spacing="2.0">
+                    <Label styleClass="brand-name" text="VividPlay" />
+                    <Label styleClass="brand-subtitle" text="A calmer way to watch" />
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button mnemonicParsing="false" onAction="#handleOpenFile" styleClass="primary-button" text="Open media" />
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <StackPane fx:id="mediaSurface" styleClass="media-surface">
+            <MediaView fx:id="mediaView" preserveRatio="true" smooth="true" visible="false" />
+            <VBox fx:id="emptyState" alignment="CENTER" maxWidth="520.0" spacing="14.0" styleClass="empty-state">
+                <Label styleClass="empty-icon" text="▶" />
+                <Label styleClass="empty-title" text="Your media, beautifully played." />
+                <Label styleClass="empty-copy" text="Open a local video or drag it anywhere into this window." wrapText="true" />
+                <Button mnemonicParsing="false" onAction="#handleOpenFile" styleClass="secondary-button" text="Choose a file" />
+                <Label styleClass="shortcut-hint" text="Tip: press Ctrl + O to open quickly" />
+            </VBox>
+        </StackPane>
+    </center>
+    <bottom>
+        <VBox spacing="10.0" styleClass="control-panel">
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <Label fx:id="currentTimeLabel" styleClass="time-label" text="00:00" />
+                <Slider fx:id="seekSlider" maxWidth="Infinity" onMouseReleased="#handleSeekReleased" HBox.hgrow="ALWAYS" />
+                <Label fx:id="totalTimeLabel" styleClass="time-label" text="00:00" />
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Button fx:id="playButton" mnemonicParsing="false" onAction="#handleTogglePlay" styleClass="control-button primary-control" text="Play" />
+                <Button mnemonicParsing="false" onAction="#handleStop" styleClass="control-button" text="Stop" />
+                <Separator orientation="VERTICAL" />
+                <Label styleClass="control-label" text="Volume" />
+                <Slider fx:id="volumeSlider" maxWidth="150.0" minWidth="100.0" value="80.0" HBox.hgrow="NEVER" />
+                <Button fx:id="muteButton" mnemonicParsing="false" onAction="#handleToggleMute" styleClass="control-button" text="Mute" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button mnemonicParsing="false" onAction="#handleFullscreen" styleClass="control-button" text="Fullscreen" />
+            </HBox>
+            <Label fx:id="statusLabel" styleClass="status-label" text="Ready when you are." />
+        </VBox>
+    </bottom>
+    <padding>
+        <Insets bottom="18.0" left="22.0" right="22.0" top="18.0" />
+    </padding>
+</BorderPane>
