@@ -8,9 +8,9 @@
 
 ## Live demo
 
-Open the [VividPlay browser demo](https://mahmoudalmodalal.github.io/vividplay-javafx/). It runs entirely in the browser: choose a local video or audio file, or drag one into the player. The file is previewed locally and is not uploaded.
+Open the [VividPlay live browser demo](https://htmlpreview.github.io/?https://raw.githubusercontent.com/MahmoudAlmodalal/vividplay-javafx/main/docs/index.html). It runs entirely in the browser: choose a local video or audio file, or drag one into the player. The file is previewed locally and is not uploaded.
 
-The desktop application is the primary product. The browser page is a lightweight companion demo because JavaFX applications do not run directly inside GitHub Pages.
+The desktop application is the primary product. The browser page is a lightweight companion demo because JavaFX applications do not run directly as a static GitHub Pages application.
 
 ## What changed
 
@@ -21,7 +21,7 @@ VividPlay is the professionalized successor to the original `vedioPlayer` reposi
 | Product identity | Renamed to **VividPlay** with consistent application, artifact, and package names. |
 | Desktop UX | Added file picker, drag-and-drop loading, play/pause, stop, seeking, volume, mute, fullscreen, keyboard shortcuts, status feedback, and graceful error handling. |
 | Build setup | Upgraded to Java 21 and stable JavaFX 21.0.2, with explicit `javafx-media` support. |
-| Web demo | Added a dependency-free GitHub Pages preview under `docs/`. |
+| Web demo | Added a dependency-free browser preview under `docs/` and verified it through a public HTML preview link. |
 | Repository quality | Flattened the project structure, removed placeholder class names, and replaced the starter README with release-ready documentation. |
 
 ## Run the desktop app
