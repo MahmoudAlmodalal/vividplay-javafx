@@ -96,7 +96,7 @@
           <div class="dropzone" id="dropzone">
             <div class="empty-icon">▶</div>
             <h2>Your media, beautifully played.</h2>
-            <p>Choose a local video or drag it into this window. Your file stays in your browser and is never uploaded.</p>
+            <p>Choose a local video or audio file, or drag it into the player. This demo does not upload your media.</p>
             <button class="primary" id="choose">Choose a file</button>
           </div>
         </div>
@@ -111,11 +111,12 @@
           <button class="primary" id="play" disabled>Play</button>
           <button class="secondary" id="stop" disabled>Stop</button>
           <button class="secondary" id="mute" disabled>Mute</button>
+          <button class="secondary" id="pick-another" hidden>Open another file</button>
           <div class="spacer"></div>
           <div class="volume"><span class="label">Volume</span><input id="volume" type="range" min="0" max="1" value="0.8" step="0.01" aria-label="Volume"></div>
           <button class="secondary" id="fullscreen">Fullscreen</button>
         </div>
-        <p class="status" id="status">Ready when you are.</p>
+        <p class="status" id="status" role="status">Ready when you are.</p>
       </div>
     </section>
 
@@ -132,6 +133,8 @@
     const video = document.getElementById('video');
     const empty = document.getElementById('empty');
     const dropzone = document.getElementById('dropzone');
+    const stage = document.getElementById('stage');
+    const pickAnother = document.getElementById('pick-another');
     const seek = document.getElementById('seek');
     const volume = document.getElementById('volume');
     const play = document.getElementById('play');
@@ -142,6 +145,8 @@
     const duration = document.getElementById('duration');
     const status = document.getElementById('status');
     let objectUrl = null;
+    let audibleVolume = Number(volume.value) || 0.8;
+    video.volume = audibleVolume;
 
     const formatTime = seconds => {
       if (!Number.isFinite(seconds)) return '00:00';
@@ -152,38 +157,99 @@
       return h ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     };
 
+    function resetTimeline() {
+      seek.value = 0;
+      seek.max = 0;
+      current.textContent = '00:00';
+      duration.textContent = '00:00';
+    }
+
+    function syncMuteLabel() {
+      mute.textContent = video.muted || video.volume === 0 ? 'Unmute' : 'Mute';
+    }
+
     function loadFile(file) {
-      if (!file || (!file.type.startsWith('video/') && !file.type.startsWith('audio/'))) {
+      const type = file?.type || '';
+      const knownExtension = /\.(?:mp4|webm|mov|m4v|ogv|mp3|wav|ogg|opus|m4a|aac|flac)$/i;
+      if (!file || (!/^(video|audio)\//.test(type) && !(!type && knownExtension.test(file.name)))) {
         status.textContent = 'Please choose a video or audio file.';
         return;
       }
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(file);
-      video.src = objectUrl;
+      const source = objectUrl;
+      resetTimeline();
+      seek.disabled = true;
+      video.src = source;
       video.classList.add('active');
       empty.hidden = true;
-      [play, stop, mute, seek].forEach(control => control.disabled = false);
+      pickAnother.hidden = false;
+      [play, stop, mute].forEach(control => control.disabled = false);
       status.textContent = file.name;
-      video.play().catch(() => { play.textContent = 'Play'; });
+      video.play().catch(() => {
+        if (objectUrl === source && !video.error) play.textContent = 'Play';
+      });
     }
 
     choose.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
-    ['dragenter', 'dragover'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragging'); }));
-    ['dragleave', 'drop'].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
-    dropzone.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
-    video.addEventListener('loadedmetadata', () => { seek.max = video.duration || 0; duration.textContent = formatTime(video.duration); });
+    pickAnother.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      if (file) loadFile(file);
+    });
+    ['dragenter', 'dragover'].forEach(type => stage.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add('dragging'); }));
+    ['dragleave', 'drop'].forEach(type => stage.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove('dragging'); }));
+    stage.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
+    video.addEventListener('error', () => {
+      if (!objectUrl || !video.error) return;
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.classList.remove('active');
+      empty.hidden = false;
+      pickAnother.hidden = true;
+      [play, stop, mute, seek].forEach(control => control.disabled = true);
+      resetTimeline();
+      play.textContent = 'Play';
+      status.textContent = 'This file cannot be played by your browser. Choose another video or audio file.';
+    });
+    video.addEventListener('loadedmetadata', () => {
+      if (!objectUrl || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      seek.max = video.duration;
+      seek.disabled = false;
+      duration.textContent = formatTime(video.duration);
+    });
     video.addEventListener('timeupdate', () => { if (!seek.matches(':active')) seek.value = video.currentTime; current.textContent = formatTime(video.currentTime); });
     video.addEventListener('play', () => { play.textContent = 'Pause'; });
     video.addEventListener('pause', () => { play.textContent = 'Play'; });
     video.addEventListener('ended', () => { play.textContent = 'Play'; });
-    play.addEventListener('click', () => video.paused ? video.play() : video.pause());
+    play.addEventListener('click', () => { if (video.paused) video.play().catch(() => {}); else video.pause(); });
     stop.addEventListener('click', () => { video.pause(); video.currentTime = 0; });
-    mute.addEventListener('click', () => { video.muted = !video.muted; mute.textContent = video.muted ? 'Unmute' : 'Mute'; });
+    mute.addEventListener('click', () => {
+      if (video.muted || video.volume === 0) {
+        if (video.volume === 0) {
+          video.volume = audibleVolume;
+          volume.value = audibleVolume;
+        }
+        video.muted = false;
+      } else {
+        video.muted = true;
+      }
+      syncMuteLabel();
+    });
     seek.addEventListener('input', () => { video.currentTime = Number(seek.value); });
-    volume.addEventListener('input', () => { video.volume = Number(volume.value); video.muted = video.volume === 0; });
+    volume.addEventListener('input', () => {
+      video.volume = Number(volume.value);
+      video.muted = video.volume === 0;
+      if (video.volume > 0) audibleVolume = video.volume;
+      syncMuteLabel();
+    });
+    video.addEventListener('volumechange', syncMuteLabel);
     fullscreen.addEventListener('click', () => { const target = document.querySelector('.card'); if (document.fullscreenElement) document.exitFullscreen(); else target.requestFullscreen?.(); });
-    document.addEventListener('keydown', event => { if (event.code === 'Space' && document.activeElement.tagName !== 'INPUT') { event.preventDefault(); if (!play.disabled) play.click(); } });
+    document.addEventListener('keydown', event => { if (event.code === 'Space' && !document.activeElement?.closest('button, a, input, textarea, select, [contenteditable]')) { event.preventDefault(); if (!play.disabled) play.click(); } });
   </script>
 </body>
 </html>
